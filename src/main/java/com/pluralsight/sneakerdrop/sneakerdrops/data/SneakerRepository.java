@@ -14,6 +14,8 @@ public interface SneakerRepository extends JpaRepository<Sneaker, Long> {
 
     List<Sneaker> findSneakerByReleaseYear(int year);
 
+    List<Sneaker> findSneakerByBrand_Id(long id);
+
     @Query("SELECT s FROM Sneaker s  WHERE s.price <= :maxPrice AND s.releaseYear >= :minYear")
     List<Sneaker> search(double maxPrice, int minYear);
 }

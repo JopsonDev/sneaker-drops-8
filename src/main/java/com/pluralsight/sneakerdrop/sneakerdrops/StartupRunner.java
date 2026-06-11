@@ -6,7 +6,6 @@ import com.pluralsight.sneakerdrop.sneakerdrops.models.Brand;
 import com.pluralsight.sneakerdrop.sneakerdrops.models.Sneaker;
 import com.pluralsight.sneakerdrop.sneakerdrops.service.DropService;
 import com.pluralsight.sneakerdrop.sneakerdrops.service.InventoryService;
-import org.hibernate.type.format.JsonDocumentItemType;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
@@ -45,6 +44,8 @@ public class StartupRunner implements CommandLineRunner {
             System.out.println("7). Add shoe");
             System.out.println("8). Update Price");
             System.out.println("9). Delete shoe");
+            System.out.println("10). Search by Brand");
+            System.out.println("11). Brand Management");
             System.out.println("0). Quit");
             System.out.print("Input: ");
             int input = scanner.nextInt();
@@ -59,6 +60,8 @@ public class StartupRunner implements CommandLineRunner {
                 case 7 -> addShoe(scanner);
                 case 8 -> updatePrice(scanner);
                 case 9 -> deleteShoe(scanner);
+                case 10 -> listShoesByBrand(scanner);
+                case 11 -> brandManagement(scanner);
                 case 0 -> {
                     return;
                 }
@@ -113,6 +116,25 @@ public class StartupRunner implements CommandLineRunner {
             System.out.println(sneaker.getId() + " - " + sneaker.getModel());
         }
     }
+    private void listBrand(Scanner scanner){
+        System.out.println("Total = " + brandRepository.count());
+        for (Brand b : brandRepository.findAll()) {
+            System.out.println(b.getId() + " - " + b.getName());
+        }
+    }
+    private Brand getBrandForShoe(Scanner scanner){
+        while(true) {
+            System.out.println("Brand: ");
+            long input = scanner.nextInt();
+            scanner.nextLine();
+            Brand brand = brandRepository.findById(input).orElse(null);
+            if (brand == null) {
+                System.out.println("No brand with that ID");
+            } else {
+                return brand;
+            }
+        }
+    }
 
     private void advanceSearch(Scanner scanner){
         System.out.print("Max price: ");
@@ -127,6 +149,8 @@ public class StartupRunner implements CommandLineRunner {
     }
 
     private void addShoe(Scanner scanner){
+        listBrand(scanner);
+        Brand brand = getBrandForShoe(scanner);
         System.out.print("Model: ");
         String model = scanner.nextLine();
         System.out.print("New Price: ");
@@ -134,7 +158,7 @@ public class StartupRunner implements CommandLineRunner {
         System.out.print("Release year: ");
         int year = scanner.nextInt();
         scanner.nextLine();
-        sneakerRepository.save(new Sneaker(model, price, year));
+        sneakerRepository.save(new Sneaker(model, price, year, brand));
         System.out.println("Updated!");
     }
 
@@ -157,17 +181,50 @@ public class StartupRunner implements CommandLineRunner {
         sneakerRepository.delete(sneaker);
         System.out.println("Updated!");
     }
+    private void listShoesByBrand(Scanner scanner){
+        listBrand(scanner);
+        System.out.print("Brand: ");
+        long id = scanner.nextLong();
+        for (Sneaker s : sneakerRepository.findSneakerByBrand_Id(id)) {
+            System.out.println(s.getId() + " - " + s.getModel());
+        }
+    }
+
+    private void addBrand(Scanner scanner){
+        System.out.print("New Brand: ");
+        String brand = scanner.nextLine();
+        brandRepository.save(new Brand(brand));
+        System.out.println("Updated!");
+    }
+
+    private void brandManagement(Scanner scanner){
+        while(true) {
+            System.out.println("1). Add a Brand");
+            System.out.println("2). View all Brands");
+            System.out.println("0). Return");
+            int input = scanner.nextInt();
+            scanner.nextLine();
+            switch(input){
+                case 1 -> addBrand(scanner);
+                case 2 -> listBrand(scanner);
+                case 0 -> {
+                    return;
+                }
+                default -> System.out.println("Invalid entry");
+            }
+        }
+    }
 
     private void seedData() {
-        if (brandRepository.count() == 0) {
-            brandRepository.save(new Brand("Nike"));
-            brandRepository.save(new Brand("Apple"));
-            brandRepository.save(new Brand("Samsung"));
+        if(brandRepository.count() > 0){
+            return;
         }
-        if (sneakerRepository.count() == 0) {
-            sneakerRepository.save(new Sneaker("T40", 22.50, 2010));
-            sneakerRepository.save(new Sneaker("Aplle 2.0", 100.99, 2026));
+        Brand Nike = brandRepository.save(new Brand("Nike"));
+        Brand Apple = brandRepository.save(new Brand("Apple"));
+        Brand Samsung = brandRepository.save(new Brand("Samsung"));
 
-        }
+        sneakerRepository.save(new Sneaker("T40", 22.50, 2010, Nike));
+        sneakerRepository.save(new Sneaker("Aplle 2.0", 100.99, 2026, Apple));
+        sneakerRepository.save(new Sneaker("1.0 bounce", 55.99, 2015, Samsung));
     }
 }
